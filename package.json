@@ -1,0 +1,19 @@
+{
+  "name": "solar-souk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Solar Souk - Decentralized Neighborhood Solar Energy Marketplace on Avalanche Fuji",
+  "scripts": {
+    "build": "npm --prefix frontend install && npm --prefix frontend run build",
+    "compile": "npx hardhat compile",
+    "test": "npx hardhat test",
+    "deploy:fuji": "npx hardhat run scripts/deploy.cjs --network fuji",
+    "dev": "npm --prefix frontend run dev"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "dotenv": "^16.4.7",
+    "hardhat": "^2.22.18"
+  }
+}

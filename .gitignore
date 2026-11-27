@@ -1,0 +1,10 @@
+node_modules
+.env
+frontend/node_modules
+frontend/dist
+artifacts
+cache
+coverage
+typechain-types
+.DS_Store
+*.log
