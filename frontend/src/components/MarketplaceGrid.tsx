@@ -22,6 +22,9 @@ interface MarketplaceGridProps {
   txFeedback: TxFeedback;
   onBuyEnergy: (listingId: bigint, kwhToBuy: bigint, totalValueWei: bigint) => Promise<void>;
   onCancelListing: (listingId: bigint) => Promise<void>;
+  searchQuery?: string;
+  isRegistered?: boolean;
+  onQuickListClick?: () => void;
 }
 
 export function MarketplaceGrid({
@@ -32,11 +35,24 @@ export function MarketplaceGrid({
   txFeedback,
   onBuyEnergy,
   onCancelListing,
+  searchQuery = "",
+  isRegistered = false,
+  onQuickListClick,
 }: MarketplaceGridProps) {
   const [qtyMap, setQtyMap] = useState<Record<string, number>>({});
 
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+
   const activeListings = listings
     .filter((l) => l.active && l.remainingKwh > 0n)
+    .filter((l) => {
+      if (!normalizedQuery) return true;
+      return (
+        l.sellerName.toLowerCase().includes(normalizedQuery) ||
+        l.sector.toLowerCase().includes(normalizedQuery) ||
+        l.id.toString().includes(normalizedQuery)
+      );
+    })
     .sort((a, b) => Number(b.id - a.id));
 
   const isTxBusy =
@@ -58,18 +74,18 @@ export function MarketplaceGrid({
   return (
     <section
       id="marketplace-grid"
-      className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-lg"
+      className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-[0_2px_10px_-3px_rgba(15,23,42,0.06)]"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
         <div>
-          <h2 className="text-lg font-bold text-white">
-            Live Solar Souk Neighborhood Marketplace
+          <h2 className="text-base font-bold text-slate-900 sm:text-lg">
+            Available Solar Listings
           </h2>
-          <p className="text-xs text-slate-400">
-            Purchase real-time excess solar kWh directly from nearby rooftops settled atomically in AVAX.
+          <p className="text-xs text-slate-500">
+            Peer-to-peer excess rooftop solar kWh settled atomically in AVAX on Fuji.
           </p>
         </div>
-        <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1 text-xs font-medium text-slate-300">
+        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
           {activeListings.length} Active {activeListings.length === 1 ? "Listing" : "Listings"}
         </span>
       </div>
@@ -80,17 +96,17 @@ export function MarketplaceGrid({
           <div
             className={`mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs ${
               txFeedback.stage === "error"
-                ? "border-rose-500/40 bg-rose-950/30 text-rose-200"
+                ? "border-rose-200 bg-rose-50 text-rose-700"
                 : txFeedback.stage === "settled"
-                ? "border-emerald-500/40 bg-emerald-950/30 text-emerald-200"
-                : "border-amber-500/40 bg-amber-950/30 text-amber-200"
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-indigo-200 bg-indigo-50 text-indigo-700"
             }`}
           >
             <div className="flex items-center gap-2 font-medium">
               {txFeedback.stage === "settled" ? (
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
               ) : txFeedback.stage !== "error" ? (
-                <Loader2 className="h-4 w-4 animate-spin text-amber-400" />
+                <Loader2 className="h-4 w-4 animate-spin text-indigo-600" />
               ) : null}
               <span>{txFeedback.message}</span>
             </div>
@@ -109,27 +125,46 @@ export function MarketplaceGrid({
         )}
 
       {!contractAddress ? (
-        <div className="mt-5 rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-8 text-center">
-          <Sun className="mx-auto h-8 w-8 text-amber-400/70" />
-          <p className="mt-2 text-sm font-semibold text-slate-200">
+        <div className="mt-5 rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-8 text-center">
+          <Sun className="mx-auto h-8 w-8 text-amber-500" />
+          <p className="mt-2 text-sm font-semibold text-slate-800">
             Waiting for Fuji Contract Address
           </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Once configured via <code className="text-amber-300">VITE_CONTRACT_ADDRESS</code> or the setup banner, live neighbor listings will appear here.
+          <p className="mt-1 text-xs text-slate-500">
+            Once configured via <code className="font-mono text-indigo-700">VITE_CONTRACT_ADDRESS</code> or the setup banner, live neighbor listings will appear here.
           </p>
         </div>
       ) : activeListings.length === 0 ? (
-        <div className="mt-5 rounded-xl border border-dashed border-slate-800 bg-slate-950/60 p-8 text-center">
-          <Sun className="mx-auto h-8 w-8 text-amber-400/70" />
-          <p className="mt-2 text-sm font-semibold text-slate-200">
-            No Active Solar Listings Yet
-          </p>
-          <p className="mt-1 text-xs text-slate-400">
-            Register your house above and publish surplus kWh from the Pakistan Solar Simulator to open the neighborhood market.
-          </p>
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-2xl border border-dashed border-slate-200 bg-slate-50/70 p-6 text-center sm:col-span-2">
+            <Sun className="mx-auto h-8 w-8 text-amber-500" />
+            <p className="mt-2 text-sm font-semibold text-slate-800">
+              {normalizedQuery ? "No Matching Solar Listings" : "No Active Solar Listings Yet"}
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {normalizedQuery
+                ? `No active listings matched "${searchQuery}". Clear the search bar to view all offers.`
+                : "Register your house and publish surplus kWh from the Pakistan Solar Simulator to open the neighborhood market."}
+            </p>
+          </div>
+          {account && isRegistered && onQuickListClick && (
+            <button
+              type="button"
+              onClick={onQuickListClick}
+              className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50 sm:col-span-2"
+            >
+              <span className="flex h-10 w-10 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+                <Plus className="h-5 w-5" />
+              </span>
+              <span className="mt-2 text-sm font-bold text-indigo-900">List Solar Surplus</span>
+              <span className="mt-0.5 text-xs text-indigo-600">
+                Publish excess kWh from your rooftop inverter
+              </span>
+            </button>
+          )}
         </div>
       ) : (
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {activeListings.map((listing) => {
             const isSeller = Boolean(
               account && account.toLowerCase() === listing.seller.toLowerCase()
@@ -144,50 +179,50 @@ export function MarketplaceGrid({
             return (
               <article
                 key={listing.id.toString()}
-                className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950/85 p-4 transition hover:border-amber-500/40"
+                className="flex flex-col justify-between rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm transition hover:border-indigo-300 hover:shadow-md"
               >
                 <div>
                   {/* Card Top */}
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <span className="rounded bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] font-semibold text-amber-300">
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono text-[11px] font-bold text-indigo-700">
                           #{listing.id.toString()}
                         </span>
                         {isSeller && (
-                          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700">
                             Your Listing
                           </span>
                         )}
                       </div>
-                      <h3 className="mt-2 text-base font-bold text-white">
+                      <h3 className="mt-2 text-sm font-bold text-slate-900 sm:text-base">
                         {listing.sellerName}
                       </h3>
-                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-400">
-                        <MapPin className="h-3.5 w-3.5 text-amber-400" />
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-slate-500">
+                        <MapPin className="h-3.5 w-3.5 text-indigo-500" />
                         {listing.sector}
                       </p>
                     </div>
 
                     <div className="text-right">
-                      <p className="text-[11px] text-slate-400">Price / kWh</p>
-                      <p className="text-sm font-bold text-amber-300">
+                      <span className="inline-block rounded-full bg-indigo-700 px-3 py-1 text-xs font-bold text-white shadow-sm">
                         {unitAvax} AVAX
-                      </p>
+                      </span>
+                      <p className="mt-1 text-[10px] font-medium text-slate-400">per kWh</p>
                     </div>
                   </div>
 
                   {/* Availability Bar */}
-                  <div className="mt-4 rounded-xl border border-slate-800/80 bg-slate-900/70 p-3">
+                  <div className="mt-4 rounded-xl bg-[#F8FAFC] p-3 ring-1 ring-slate-100">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-400">Available Surplus</span>
-                      <span className="font-bold text-emerald-300">
+                      <span className="font-medium text-slate-500">Available Surplus</span>
+                      <span className="font-bold text-slate-900">
                         {listing.remainingKwh.toString()} / {listing.totalKwh.toString()} kWh
                       </span>
                     </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
                       <div
-                        className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400"
+                        className="h-full rounded-full bg-gradient-to-r from-indigo-600 to-emerald-500"
                         style={{
                           width: `${Math.max(
                             4,
@@ -207,13 +242,13 @@ export function MarketplaceGrid({
                 </div>
 
                 {/* Actions */}
-                <div className="mt-4 space-y-3 border-t border-slate-800/80 pt-3">
+                <div className="mt-4 space-y-3 border-t border-slate-100 pt-3">
                   {isSeller ? (
                     <button
                       type="button"
                       disabled={!isCorrectChain || isTxBusy}
                       onClick={() => onCancelListing(listing.id)}
-                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-300 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {isThisBusy ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -225,13 +260,13 @@ export function MarketplaceGrid({
                   ) : (
                     <>
                       <div className="flex items-center justify-between gap-2">
-                        <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900 p-1">
+                        <div className="flex items-center rounded-xl border border-slate-200 bg-[#F8FAFC] p-1">
                           <button
                             type="button"
                             onClick={() => setQty(listing, qty - 1)}
                             disabled={qty <= 1}
                             aria-label="Decrease kWh"
-                            className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+                            className="rounded-lg p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-40"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
@@ -242,22 +277,22 @@ export function MarketplaceGrid({
                             value={qty}
                             onChange={(e) => setQty(listing, parseInt(e.target.value, 10) || 1)}
                             aria-label="kWh quantity to buy"
-                            className="w-14 bg-transparent text-center text-xs font-bold text-white focus:outline-none"
+                            className="w-12 bg-transparent text-center text-xs font-bold text-slate-900 focus:outline-none"
                           />
                           <button
                             type="button"
                             onClick={() => setQty(listing, qty + 1)}
                             disabled={qty >= Number(listing.remainingKwh)}
                             aria-label="Increase kWh"
-                            className="rounded-lg p-1.5 text-slate-300 hover:bg-slate-800 disabled:opacity-40"
+                            className="rounded-lg p-1.5 text-slate-600 hover:bg-white hover:text-slate-900 disabled:opacity-40"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
 
                         <div className="text-right">
-                          <p className="text-[11px] text-slate-400">Exact Total</p>
-                          <p className="text-sm font-bold text-white">{totalAvax} AVAX</p>
+                          <p className="text-[11px] text-slate-500">Exact Total</p>
+                          <p className="text-sm font-bold text-slate-900">{totalAvax} AVAX</p>
                         </div>
                       </div>
 
@@ -265,7 +300,7 @@ export function MarketplaceGrid({
                         type="button"
                         disabled={!account || !isCorrectChain || isTxBusy}
                         onClick={() => onBuyEnergy(listing.id, BigInt(qty), totalCostWei)}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/15 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500"
                       >
                         {isThisBusy ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -284,6 +319,23 @@ export function MarketplaceGrid({
               </article>
             );
           })}
+
+          {/* Dashed "+ List Solar" Quick-Action Card when connected & registered */}
+          {account && isRegistered && contractAddress && onQuickListClick && (
+            <button
+              type="button"
+              onClick={onQuickListClick}
+              className="flex min-h-[210px] flex-col items-center justify-center rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/35 p-6 text-center transition hover:border-indigo-400 hover:bg-indigo-50/80"
+            >
+              <span className="flex h-11 w-11 items-center justify-center rounded-full bg-indigo-600 text-white shadow-sm">
+                <Plus className="h-5 w-5" />
+              </span>
+              <span className="mt-3 text-sm font-bold text-indigo-950">List Solar</span>
+              <span className="mt-1 max-w-[190px] text-xs text-indigo-700/80">
+                Publish excess rooftop kWh to neighbors on Fuji
+              </span>
+            </button>
+          )}
         </div>
       )}
     </section>

@@ -5,12 +5,13 @@ export default {
     extend: {
       colors: {
         souk: {
-          bg: "#070b14",
-          card: "#0f172a",
-          border: "#1e293b",
-          solar: "#f59e0b",
-          emerald: "#10b981",
-          avax: "#e84142",
+          bg: "#F5F6FA",
+          card: "#FFFFFF",
+          border: "#E2E8F0",
+          indigo: "#3730A3",
+          solar: "#F59E0B",
+          emerald: "#10B981",
+          avax: "#E84142",
         },
       },
     },

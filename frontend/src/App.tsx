@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { decodeEventLog, isAddress, type Address } from "viem";
-import { Header } from "./components/Header";
+import { Header, type NavTabId } from "./components/Header";
 import { KpiStrip } from "./components/KpiStrip";
 import { MarketplaceGrid } from "./components/MarketplaceGrid";
 import { ProsumerPanel } from "./components/ProsumerPanel";
@@ -69,6 +69,10 @@ export default function App() {
     initialResolution.address ?? ""
   );
   const [modalError, setModalError] = useState<string | null>(null);
+
+  // Purely visual UI filter & navigation state
+  const [searchQuery, setSearchQuery] = useState("");
+  const [activeNavTab, setActiveNavTab] = useState<NavTabId>("all");
 
   // Wallet state
   const [account, setAccount] = useState<Address | null>(null);
@@ -467,8 +471,23 @@ export default function App() {
     document.getElementById("marketplace-grid")?.scrollIntoView({ behavior: "smooth" });
   };
 
+  const handleSelectNavTab = (tab: NavTabId) => {
+    setActiveNavTab(tab);
+    if (tab === "available") {
+      document.getElementById("marketplace-grid")?.scrollIntoView({ behavior: "smooth" });
+    } else if (tab === "house") {
+      document.getElementById("prosumer-panel")?.scrollIntoView({ behavior: "smooth" });
+    } else if (tab === "trades") {
+      document.getElementById("settlement-ledger")?.scrollIntoView({ behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  };
+
+  const activeListingsCount = listings.filter((l) => l.active && l.remainingKwh > 0n).length;
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
       {/* Dismissible Setup Banner when no contract address is active */}
       {!contractAddress && !bannerDismissed && (
         <SetupBanner
@@ -497,17 +516,22 @@ export default function App() {
           setModalError(null);
           setContractModalOpen(true);
         }}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        activeNavTab={activeNavTab}
+        onSelectNavTab={handleSelectNavTab}
+        activeListingsCount={activeListingsCount}
       />
 
       {/* Wallet Errors */}
       {walletError && (
         <div className="mx-auto mt-3 max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs text-rose-200">
+          <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
             <span>{walletError}</span>
             <button
               type="button"
               onClick={() => setWalletError(null)}
-              className="text-rose-300 hover:text-white"
+              className="text-rose-500 hover:text-rose-800"
             >
               <X className="h-4 w-4" />
             </button>
@@ -519,81 +543,95 @@ export default function App() {
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <KpiStrip stats={stats} hasContract={Boolean(contractAddress)} />
 
-        <SolarSimulator
-          onPrefillListing={handlePrefillListing}
-          onJumpToMarketplace={handleJumpToMarketplace}
-        />
+        {/* Two-Column Dashboard Workspace (~65% Left / ~35% Right on Desktop) */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Left / Primary Column: Active Listings + Settlement Ledger */}
+          <div className="space-y-6 lg:col-span-7 xl:col-span-8">
+            <MarketplaceGrid
+              listings={listings}
+              account={account}
+              isCorrectChain={isCorrectChain}
+              contractAddress={contractAddress}
+              txFeedback={txFeedback}
+              onBuyEnergy={handleBuyEnergy}
+              onCancelListing={handleCancelListing}
+              searchQuery={searchQuery}
+              isRegistered={Boolean(house?.isRegistered)}
+              onQuickListClick={() =>
+                document.getElementById("prosumer-panel")?.scrollIntoView({ behavior: "smooth" })
+              }
+            />
 
-        <ProsumerPanel
-          account={account}
-          isCorrectChain={isCorrectChain}
-          contractAddress={contractAddress}
-          house={house}
-          isLoadingHouse={isLoadingHouse}
-          prefillKwh={prefillKwh}
-          prefillPrice={prefillPrice}
-          prefillVersion={prefillVersion}
-          txFeedback={txFeedback}
-          onRegisterHouse={handleRegisterHouse}
-          onCreateListing={handleCreateListing}
-          onConnect={handleConnect}
-          onSwitchToFuji={handleSwitchToFuji}
-        />
+            <SettlementLedger
+              trades={trades}
+              contractAddress={contractAddress}
+              tradeTxHashMap={tradeTxHashMap}
+            />
+          </div>
 
-        <MarketplaceGrid
-          listings={listings}
-          account={account}
-          isCorrectChain={isCorrectChain}
-          contractAddress={contractAddress}
-          txFeedback={txFeedback}
-          onBuyEnergy={handleBuyEnergy}
-          onCancelListing={handleCancelListing}
-        />
+          {/* Right / Secondary Column: Solar Telemetry Curve + Prosumer Control Panel */}
+          <div className="space-y-6 lg:col-span-5 xl:col-span-4">
+            <SolarSimulator
+              onPrefillListing={handlePrefillListing}
+              onJumpToMarketplace={handleJumpToMarketplace}
+            />
 
-        <SettlementLedger
-          trades={trades}
-          contractAddress={contractAddress}
-          tradeTxHashMap={tradeTxHashMap}
-        />
+            <ProsumerPanel
+              account={account}
+              isCorrectChain={isCorrectChain}
+              contractAddress={contractAddress}
+              house={house}
+              isLoadingHouse={isLoadingHouse}
+              prefillKwh={prefillKwh}
+              prefillPrice={prefillPrice}
+              prefillVersion={prefillVersion}
+              txFeedback={txFeedback}
+              onRegisterHouse={handleRegisterHouse}
+              onCreateListing={handleCreateListing}
+              onConnect={handleConnect}
+              onSwitchToFuji={handleSwitchToFuji}
+            />
+          </div>
+        </div>
       </main>
 
       {/* Footer */}
-      <footer className="mt-10 border-t border-slate-800/80 py-6 text-center text-xs text-slate-500">
+      <footer className="mt-10 border-t border-slate-200/80 bg-white/70 py-6 text-center text-xs text-slate-500">
         Solar Souk • Peer-to-Peer Residential Solar Marketplace for Pakistan • Avalanche Fuji Testnet (43113)
       </footer>
 
       {/* Contract Settings Modal */}
       {contractModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="contract-modal-title"
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-5 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 id="contract-modal-title" className="text-base font-bold text-white">
+              <h3 id="contract-modal-title" className="text-base font-bold text-slate-900">
                 Fuji Contract Address Override
               </h3>
               <button
                 type="button"
                 onClick={() => setContractModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1.5 text-xs text-slate-400">
-              Paste a deployed <code className="text-amber-300">SolarSouk</code> address on Avalanche Fuji from{" "}
+            <p className="mt-1.5 text-xs text-slate-500">
+              Paste a deployed <code className="font-mono text-indigo-700">SolarSouk</code> address on Avalanche Fuji from{" "}
               <a
                 href={REMIX_IDE_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-amber-300 underline"
+                className="font-semibold text-indigo-700 underline"
               >
                 Remix IDE
               </a>
-              . Stored in browser <code className="text-slate-300">localStorage</code> unless overridden by <code className="text-slate-300">VITE_CONTRACT_ADDRESS</code>.
+              . Stored in browser <code className="font-mono text-slate-700">localStorage</code> unless overridden by <code className="font-mono text-slate-700">VITE_CONTRACT_ADDRESS</code>.
             </p>
             <form onSubmit={handleModalSave} className="mt-4 space-y-3">
               <input
@@ -604,20 +642,20 @@ export default function App() {
                   setModalError(null);
                 }}
                 placeholder="0x..."
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2.5 font-mono text-xs text-white focus:border-amber-400 focus:outline-none"
+                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
               />
-              {modalError && <p className="text-xs text-rose-400">{modalError}</p>}
+              {modalError && <p className="text-xs font-medium text-rose-600">{modalError}</p>}
               <div className="flex items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setContractModalOpen(false)}
-                  className="rounded-xl border border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-300 hover:bg-slate-800"
+                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400"
+                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
                 >
                   Save Address
                 </button>
