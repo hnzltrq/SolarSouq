@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { X } from "lucide-react";
+import { BatteryCharging, Receipt, ShoppingBag, X } from "lucide-react";
 import { decodeEventLog, isAddress, type Address } from "viem";
 import { Header, type NavTabId } from "./components/Header";
 import { KpiStrip } from "./components/KpiStrip";
@@ -192,13 +192,13 @@ export default function App() {
       try {
         const [accountsRes, chainRes] = await Promise.all([
           eth.request({ method: "eth_accounts" }) as Promise<string[]>,
-          eth.request({ method: "eth_chainId" }) as Promise<string>,
+                                                          eth.request({ method: "eth_chainId" }) as Promise<string>,
         ]);
         if (!mounted) return;
         const firstAccount =
-          accountsRes && accountsRes[0] && isAddress(accountsRes[0])
-            ? (accountsRes[0] as Address)
-            : null;
+        accountsRes && accountsRes[0] && isAddress(accountsRes[0])
+        ? (accountsRes[0] as Address)
+        : null;
         setAccount(firstAccount);
         setChainId(parseChainId(chainRes));
       } catch {
@@ -211,9 +211,9 @@ export default function App() {
     const handleAccountsChanged = (accounts: unknown) => {
       const list = Array.isArray(accounts) ? accounts : [];
       const next =
-        typeof list[0] === "string" && isAddress(list[0])
-          ? (list[0] as Address)
-          : null;
+      typeof list[0] === "string" && isAddress(list[0])
+      ? (list[0] as Address)
+      : null;
       setAccount(next);
     };
 
@@ -279,30 +279,30 @@ export default function App() {
       setChainId(FUJI_CHAIN_ID);
     } catch (switchError: unknown) {
       const code =
-        switchError && typeof switchError === "object" && "code" in switchError
-          ? (switchError as { code: number }).code
-          : undefined;
-      if (code === 4902) {
-        try {
-          await window.ethereum.request({
-            method: "wallet_addEthereumChain",
-            params: [
-              {
-                chainId: FUJI_CHAIN_ID_HEX,
-                chainName: avalancheFujiChain.name,
-                nativeCurrency: avalancheFujiChain.nativeCurrency,
-                rpcUrls: [PRIMARY_FUJI_RPC],
-                blockExplorerUrls: [SNOWTRACE_BASE_URL],
-              },
-            ],
-          });
-          setChainId(FUJI_CHAIN_ID);
-        } catch (addError) {
-          setWalletError(getFriendlyError(addError));
+      switchError && typeof switchError === "object" && "code" in switchError
+        ? (switchError as { code: number }).code
+        : undefined;
+        if (code === 4902) {
+          try {
+            await window.ethereum.request({
+              method: "wallet_addEthereumChain",
+              params: [
+                {
+                  chainId: FUJI_CHAIN_ID_HEX,
+                  chainName: avalancheFujiChain.name,
+                  nativeCurrency: avalancheFujiChain.nativeCurrency,
+                  rpcUrls: [PRIMARY_FUJI_RPC],
+                  blockExplorerUrls: [SNOWTRACE_BASE_URL],
+                },
+              ],
+            });
+            setChainId(FUJI_CHAIN_ID);
+          } catch (addError) {
+            setWalletError(getFriendlyError(addError));
+          }
+        } else {
+          setWalletError(getFriendlyError(switchError));
         }
-      } else {
-        setWalletError(getFriendlyError(switchError));
-      }
     } finally {
       setIsSwitchingNetwork(false);
     }
@@ -358,24 +358,24 @@ export default function App() {
 
       const walletClient = getWalletClient();
       const hash =
-        fnName === "buyEnergy"
-          ? await walletClient.writeContract({
-              address: contractAddress,
-              abi: solarSoukAbi,
-              functionName: "buyEnergy",
-              args: args as readonly [bigint, bigint],
-              account,
-              chain: avalancheFujiChain,
-              value: value ?? 0n,
-            })
-          : await walletClient.writeContract({
-              address: contractAddress,
-              abi: solarSoukAbi,
-              functionName: fnName,
-              args: args as never,
-              account,
-              chain: avalancheFujiChain,
-            });
+      fnName === "buyEnergy"
+      ? await walletClient.writeContract({
+        address: contractAddress,
+        abi: solarSoukAbi,
+        functionName: "buyEnergy",
+        args: args as readonly [bigint, bigint],
+        account,
+        chain: avalancheFujiChain,
+        value: value ?? 0n,
+      })
+      : await walletClient.writeContract({
+        address: contractAddress,
+        abi: solarSoukAbi,
+        functionName: fnName,
+        args: args as never,
+        account,
+        chain: avalancheFujiChain,
+      });
 
       setTxFeedback({
         stage: "finalizing",
@@ -414,13 +414,13 @@ export default function App() {
 
       await Promise.all([
         refreshContractData(contractAddress, account),
-        refreshWalletBalance(account),
+                        refreshWalletBalance(account),
       ]);
     } catch (err) {
       setTxFeedback({
         stage: "error",
         message: getFriendlyError(err),
-        targetId,
+                    targetId,
       });
     }
   };
@@ -448,9 +448,9 @@ export default function App() {
   ) => {
     await executeContractWrite(
       `market-${listingId.toString()}`,
-      "buyEnergy",
-      [listingId, kwhToBuy],
-      totalValueWei
+                               "buyEnergy",
+                               [listingId, kwhToBuy],
+                               totalValueWei
     );
   };
 
@@ -464,7 +464,7 @@ export default function App() {
     setPrefillKwh(kwhAmount);
     setPrefillPrice(priceAvax);
     setPrefillVersion((v) => v + 1);
-    document.getElementById("prosumer-panel")?.scrollIntoView({ behavior: "smooth" });
+    document.getElementById("sell-buy-options")?.scrollIntoView({ behavior: "smooth" });
   };
 
   const handleJumpToMarketplace = () => {
@@ -476,9 +476,9 @@ export default function App() {
     if (tab === "available") {
       document.getElementById("marketplace-grid")?.scrollIntoView({ behavior: "smooth" });
     } else if (tab === "house") {
-      document.getElementById("prosumer-panel")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("energy-production-status")?.scrollIntoView({ behavior: "smooth" });
     } else if (tab === "trades") {
-      document.getElementById("settlement-ledger")?.scrollIntoView({ behavior: "smooth" });
+      document.getElementById("transaction-ledger")?.scrollIntoView({ behavior: "smooth" });
     } else {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
@@ -488,182 +488,272 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-[#F5F6FA] text-slate-900">
-      {/* Dismissible Setup Banner when no contract address is active */}
-      {!contractAddress && !bannerDismissed && (
-        <SetupBanner
-          onSaveAddress={handleSaveContractAddress}
-          onDismiss={() => setBannerDismissed(true)}
-        />
-      )}
-
-      <Header
-        account={account}
-        chainId={chainId}
-        balanceWei={balanceWei}
-        isConnecting={isConnecting}
-        isSwitchingNetwork={isSwitchingNetwork}
-        contractAddress={contractAddress}
-        contractSource={contractSource}
-        onConnect={handleConnect}
-        onSwitchToFuji={handleSwitchToFuji}
-        onRefresh={() => {
-          refreshContractData(contractAddress, account);
-          refreshWalletBalance(account);
-        }}
-        isRefreshing={isRefreshing}
-        onOpenContractModal={() => {
-          setModalAddressInput(contractAddress ?? "");
-          setModalError(null);
-          setContractModalOpen(true);
-        }}
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        activeNavTab={activeNavTab}
-        onSelectNavTab={handleSelectNavTab}
-        activeListingsCount={activeListingsCount}
+    {/* Dismissible Setup Banner when no contract address is active */}
+    {!contractAddress && !bannerDismissed && (
+      <SetupBanner
+      onSaveAddress={handleSaveContractAddress}
+      onDismiss={() => setBannerDismissed(true)}
       />
+    )}
 
-      {/* Wallet Errors */}
-      {walletError && (
-        <div className="mx-auto mt-3 max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
-            <span>{walletError}</span>
-            <button
-              type="button"
-              onClick={() => setWalletError(null)}
-              className="text-rose-500 hover:text-rose-800"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-      )}
+    <Header
+    account={account}
+    chainId={chainId}
+    balanceWei={balanceWei}
+    isConnecting={isConnecting}
+    isSwitchingNetwork={isSwitchingNetwork}
+    contractAddress={contractAddress}
+    contractSource={contractSource}
+    onConnect={handleConnect}
+    onSwitchToFuji={handleSwitchToFuji}
+    onRefresh={() => {
+      refreshContractData(contractAddress, account);
+      refreshWalletBalance(account);
+    }}
+    isRefreshing={isRefreshing}
+    onOpenContractModal={() => {
+      setModalAddressInput(contractAddress ?? "");
+      setModalError(null);
+      setContractModalOpen(true);
+    }}
+    searchQuery={searchQuery}
+    onSearchChange={setSearchQuery}
+    activeNavTab={activeNavTab}
+    onSelectNavTab={handleSelectNavTab}
+    activeListingsCount={activeListingsCount}
+    />
 
-      {/* Main Content */}
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-        <KpiStrip stats={stats} hasContract={Boolean(contractAddress)} />
+    {/* Wallet Errors */}
+    {walletError && (
+      <div className="mx-auto mt-3 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
+      <span>{walletError}</span>
+      <button
+      type="button"
+      onClick={() => setWalletError(null)}
+      className="text-rose-500 hover:text-rose-800"
+      >
+      <X className="h-4 w-4" />
+      </button>
+      </div>
+      </div>
+    )}
 
-        {/* Two-Column Dashboard Workspace (~65% Left / ~35% Right on Desktop) */}
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-          {/* Left / Primary Column: Active Listings + Settlement Ledger */}
-          <div className="space-y-6 lg:col-span-7 xl:col-span-8">
-            <MarketplaceGrid
-              listings={listings}
-              account={account}
-              isCorrectChain={isCorrectChain}
-              contractAddress={contractAddress}
-              txFeedback={txFeedback}
-              onBuyEnergy={handleBuyEnergy}
-              onCancelListing={handleCancelListing}
-              searchQuery={searchQuery}
-              isRegistered={Boolean(house?.isRegistered)}
-              onQuickListClick={() =>
-                document.getElementById("prosumer-panel")?.scrollIntoView({ behavior: "smooth" })
-              }
-            />
+    {/* Main Content: 3-Section Vertical Flow */}
+    <main className="mx-auto max-w-7xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
+    {/* 1. Energy Production & Home Status */}
+    <section
+    id="energy-production-status"
+    aria-labelledby="section-energy-status-heading"
+    className="space-y-4"
+    >
+    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex items-center gap-2.5">
+    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-sm">
+    1
+    </span>
+    <div>
+    <h2
+    id="section-energy-status-heading"
+    className="text-sm font-bold uppercase tracking-wider text-slate-800"
+    >
+    Energy Production &amp; Home Status
+    </h2>
+    <p className="text-xs text-slate-500">
+    Neighborhood surplus metrics, Pakistan rooftop generation curve, and house meter status.
+    </p>
+    </div>
+    </div>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-slate-200/80">
+    <BatteryCharging className="h-3.5 w-3.5 text-emerald-600" />
+    Step 1 of 3
+    </span>
+    </div>
 
-            <SettlementLedger
-              trades={trades}
-              contractAddress={contractAddress}
-              tradeTxHashMap={tradeTxHashMap}
-            />
-          </div>
+    <KpiStrip stats={stats} hasContract={Boolean(contractAddress)} />
 
-          {/* Right / Secondary Column: Solar Telemetry Curve + Prosumer Control Panel */}
-          <div className="space-y-6 lg:col-span-5 xl:col-span-4">
-            <SolarSimulator
-              onPrefillListing={handlePrefillListing}
-              onJumpToMarketplace={handleJumpToMarketplace}
-            />
+    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+    <div className="lg:col-span-7">
+    <SolarSimulator
+    onPrefillListing={handlePrefillListing}
+    onJumpToMarketplace={handleJumpToMarketplace}
+    />
+    </div>
+    <div id="prosumer-panel" className="lg:col-span-5">
+    <ProsumerPanel
+    account={account}
+    isCorrectChain={isCorrectChain}
+    contractAddress={contractAddress}
+    house={house}
+    isLoadingHouse={isLoadingHouse}
+    prefillKwh={prefillKwh}
+    prefillPrice={prefillPrice}
+    prefillVersion={prefillVersion}
+    txFeedback={txFeedback}
+    onRegisterHouse={handleRegisterHouse}
+    onCreateListing={handleCreateListing}
+    onConnect={handleConnect}
+    onSwitchToFuji={handleSwitchToFuji}
+    />
+    </div>
+    </div>
+    </section>
 
-            <ProsumerPanel
-              account={account}
-              isCorrectChain={isCorrectChain}
-              contractAddress={contractAddress}
-              house={house}
-              isLoadingHouse={isLoadingHouse}
-              prefillKwh={prefillKwh}
-              prefillPrice={prefillPrice}
-              prefillVersion={prefillVersion}
-              txFeedback={txFeedback}
-              onRegisterHouse={handleRegisterHouse}
-              onCreateListing={handleCreateListing}
-              onConnect={handleConnect}
-              onSwitchToFuji={handleSwitchToFuji}
-            />
-          </div>
-        </div>
-      </main>
+    <hr className="border-slate-200/80" />
 
-      {/* Footer */}
-      <footer className="mt-10 border-t border-slate-200/80 bg-white/70 py-6 text-center text-xs text-slate-500">
-        Solar Souk • Peer-to-Peer Residential Solar Marketplace for Pakistan • Avalanche Fuji Testnet (43113)
-      </footer>
+    {/* 2. Sell & Buy Options */}
+    <section
+    id="sell-buy-options"
+    aria-labelledby="section-sell-buy-heading"
+    className="space-y-4"
+    >
+    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex items-center gap-2.5">
+    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-xs font-bold text-white shadow-sm">
+    2
+    </span>
+    <div>
+    <h2
+    id="section-sell-buy-heading"
+    className="text-sm font-bold uppercase tracking-wider text-slate-800"
+    >
+    Sell &amp; Buy Options
+    </h2>
+    <p className="text-xs text-slate-500">
+    Buy surplus solar kWh directly from neighbors or list excess energy for AVAX settlement.
+    </p>
+    </div>
+    </div>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-slate-200/80">
+    <ShoppingBag className="h-3.5 w-3.5 text-emerald-600" />
+    Step 2 of 3
+    </span>
+    </div>
 
-      {/* Contract Settings Modal */}
-      {contractModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="contract-modal-title"
-        >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 id="contract-modal-title" className="text-base font-bold text-slate-900">
-                Fuji Contract Address Override
-              </h3>
-              <button
-                type="button"
-                onClick={() => setContractModalOpen(false)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <p className="mt-1.5 text-xs text-slate-500">
-              Paste a deployed <code className="font-mono text-indigo-700">SolarSouk</code> address on Avalanche Fuji from{" "}
-              <a
-                href={REMIX_IDE_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-indigo-700 underline"
-              >
-                Remix IDE
-              </a>
-              . Stored in browser <code className="font-mono text-slate-700">localStorage</code> unless overridden by <code className="font-mono text-slate-700">VITE_CONTRACT_ADDRESS</code>.
-            </p>
-            <form onSubmit={handleModalSave} className="mt-4 space-y-3">
-              <input
-                type="text"
-                value={modalAddressInput}
-                onChange={(e) => {
-                  setModalAddressInput(e.target.value);
-                  setModalError(null);
-                }}
-                placeholder="0x..."
-                className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
-              />
-              {modalError && <p className="text-xs font-medium text-rose-600">{modalError}</p>}
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setContractModalOpen(false)}
-                  className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
-                >
-                  Save Address
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+    <MarketplaceGrid
+    listings={listings}
+    account={account}
+    isCorrectChain={isCorrectChain}
+    contractAddress={contractAddress}
+    txFeedback={txFeedback}
+    onBuyEnergy={handleBuyEnergy}
+    onCancelListing={handleCancelListing}
+    searchQuery={searchQuery}
+    isRegistered={Boolean(house?.isRegistered)}
+    onQuickListClick={() =>
+      document.getElementById("prosumer-panel")?.scrollIntoView({ behavior: "smooth" })
+    }
+    />
+    </section>
+
+    <hr className="border-slate-200/80" />
+
+    {/* 3. Transaction Ledger */}
+    <section
+    id="transaction-ledger"
+    aria-labelledby="section-ledger-heading"
+    className="space-y-4"
+    >
+    <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="flex items-center gap-2.5">
+    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-800 text-xs font-bold text-white shadow-sm">
+    3
+    </span>
+    <div>
+    <h2
+    id="section-ledger-heading"
+    className="text-sm font-bold uppercase tracking-wider text-slate-800"
+    >
+    Transaction Ledger
+    </h2>
+    <p className="text-xs text-slate-500">
+    Verifiable on-chain trade settlements and Snowtrace explorer links on Avalanche Fuji.
+    </p>
+    </div>
+    </div>
+    <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200/80">
+    <Receipt className="h-3.5 w-3.5 text-indigo-600" />
+    Step 3 of 3
+    </span>
+    </div>
+
+    <SettlementLedger
+    trades={trades}
+    contractAddress={contractAddress}
+    tradeTxHashMap={tradeTxHashMap}
+    />
+    </section>
+    </main>
+
+    {/* Footer */}
+    <footer className="mt-10 border-t border-slate-200/80 bg-white/70 py-6 text-center text-xs text-slate-500">
+    Solar Souk • Peer-to-Peer Residential Solar Marketplace for Pakistan • Avalanche Fuji Testnet (43113)
+    </footer>
+
+    {/* Contract Settings Modal */}
+    {contractModalOpen && (
+      <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="contract-modal-title"
+      >
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl">
+      <div className="flex items-center justify-between">
+      <h3 id="contract-modal-title" className="text-base font-bold text-slate-900">
+      Fuji Contract Address Override
+      </h3>
+      <button
+      type="button"
+      onClick={() => setContractModalOpen(false)}
+      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+      >
+      <X className="h-4 w-4" />
+      </button>
+      </div>
+      <p className="mt-1.5 text-xs text-slate-500">
+      Paste a deployed <code className="font-mono text-indigo-700">SolarSouk</code> address on Avalanche Fuji from{" "}
+      <a
+      href={REMIX_IDE_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="font-semibold text-indigo-700 underline"
+      >
+      Remix IDE
+      </a>
+      . Stored in browser <code className="font-mono text-slate-700">localStorage</code> unless overridden by <code className="font-mono text-slate-700">VITE_CONTRACT_ADDRESS</code>.
+      </p>
+      <form onSubmit={handleModalSave} className="mt-4 space-y-3">
+      <input
+      type="text"
+      value={modalAddressInput}
+      onChange={(e) => {
+        setModalAddressInput(e.target.value);
+        setModalError(null);
+      }}
+      placeholder="0x..."
+      className="w-full rounded-xl border border-slate-200 bg-[#F8FAFC] px-3 py-2.5 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+      />
+      {modalError && <p className="text-xs font-medium text-rose-600">{modalError}</p>}
+      <div className="flex items-center justify-end gap-2">
+      <button
+      type="button"
+      onClick={() => setContractModalOpen(false)}
+      className="rounded-xl border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50"
+      >
+      Cancel
+      </button>
+      <button
+      type="submit"
+      className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+      >
+      Save Address
+      </button>
+      </div>
+      </form>
+      </div>
+      </div>
+    )}
     </div>
   );
 }
